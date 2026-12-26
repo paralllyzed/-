@@ -1,11 +1,11 @@
+import os
 import asyncio
 from aiogram import Bot, Dispatcher, F
 from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, BufferedInputFile
 from aiogram.filters import Command
 
-BOT_TOKEN = "9223003787:AAFLKZ777uLlTE0XkcHhxpQjESWcuFX3ETE"
+BOT_TOKEN = os.getenv("BOT_TOKEN")
 
-# Фиксированное содержимое файла — пользователь его не меняет.
 FIXED_CONTENT = b"FIXED CONTENT - USER CANNOT CHANGE THIS\nSecond line."
 
 bot = Bot(token=BOT_TOKEN)
