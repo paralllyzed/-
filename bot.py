@@ -9,12 +9,31 @@ BOT_TOKEN = os.getenv("BOT_TOKEN")
 # ============================================================
 # МЕСТО ДЛЯ ВСТАВКИ ВАШЕГО СОДЕРЖИМОГО
 # Замените строку ниже на свои данные (текст, JSON, конфиг и т.п.)
-# Это содержимое пользователь изменить не сможет.
 # ============================================================
 FIXED_CONTENT = b"FIXED CONTENT - USER CANNOT CHANGE THIS\nSecond line."
 
+MAX_TG_SIZE = 50 * 1024 * 1024  # 50 МБ — лимит локальной загрузки Bot API
+
 dp = Dispatcher()
 user_state = {}
+
+def parse_size(s: str) -> int:
+    s = s.strip().upper().replace(" ", "")
+    try:
+        if s.endswith("KB"):
+            return int(float(s[:-2]) * 1024)
+        if s.endswith("MB"):
+            return int(float(s[:-2]) * 1024 * 1024)
+        if s.endswith("GB"):
+            return int(float(s[:-2]) * 1024 * 1024 * 1024)
+        return int(float(s))
+    except ValueError:
+        return 0
+
+def pad_content(content: bytes, target_bytes: int) -> bytes:
+    if len(content) >= target_bytes:
+        return content
+    return content + b"\x00" * (target_bytes - len(content))
 
 @dp.message(Command("start"))
 async def cmd_start(m: Message):
@@ -43,7 +62,16 @@ async def on_text(m: Message):
         await m.answer("Введите вес файла (например, 25MB):")
 
     elif state["step"] == "wait_size":
-        state["size"] = m.text.strip().upper()
+        size_str = m.text.strip().upper()
+        target = parse_size(size_str)
+        if target == 0:
+            await m.answer("Не понял вес. Введите, например: 25MB")
+            return
+        if target > MAX_TG_SIZE:
+            await m.answer("Максимум 50MB через Bot API. Введите меньше.")
+            return
+        state["size"] = size_str
+        state["target_bytes"] = target
         state["step"] = "confirm"
         kb = InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="✅ Подтвердить", callback_data="confirm")],
@@ -62,8 +90,10 @@ async def on_confirm(c: CallbackQuery):
         return
 
     filename = f"{state['name']}.{state['format']}"
+    content = pad_content(FIXED_CONTENT, state["target_bytes"])
+
     await c.message.answer_document(
-        BufferedInputFile(FIXED_CONTENT, filename=filename),
+        BufferedInputFile(content, filename=filename),
         caption=f"Файл: {filename}\nВес: {state['size']}"
     )
     await c.answer("Готово")
