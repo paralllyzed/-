@@ -3,7 +3,7 @@ from aiogram import Bot, Dispatcher, F
 from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, BufferedInputFile
 from aiogram.filters import Command
 
-BOT_TOKEN = "ВСТАВЬТЕ_ТОКЕН_ОТ_BOTFATHER"
+BOT_TOKEN = "9163981050:AAGjHv7Mikozk0018kzKqn6cOJ8vUJp-hRM"
 
 # Фиксированное содержимое файла — пользователь его не меняет.
 FIXED_CONTENT = b"FIXED CONTENT - USER CANNOT CHANGE THIS\nSecond line."
